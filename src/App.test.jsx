@@ -1,30 +1,89 @@
-import { render, cleanup } from '@testing-library/react';
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, cleanup, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import App from './App';
+import ThemeProvider from './context/ThemeProvider';
+import ThemeToggle from './components/ThemeToggle';
+import { THEME_KEY } from './theme';
+
+let signedIn = false;
 
 vi.mock('@clerk/react', () => ({
-  Show: ({ when, children }) => (when === 'signed-out' ? children : null),
-  SignInButton: ({ children }) => children,
-  SignUpButton: ({ children }) => children,
-  UserButton: () => null,
+  Show: ({ when, children }) =>
+    (when === 'signed-in') === signedIn ? children : null,
+  SignIn: () => <div>Clerk SignIn</div>,
+  UserButton: () => <div>Clerk UserButton</div>,
 }));
+
+// Keep the signed-in test off the network.
+vi.mock('./appwrite/databases', () => ({
+  db: { notes: { list: () => Promise.reject(new Error('offline')) } },
+}));
+
+const mockSystemTheme = (theme) => {
+  window.matchMedia = vi.fn((query) => ({
+    matches: theme === 'dark' && query.includes('dark'),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+};
+
+beforeEach(() => {
+  signedIn = false;
+  localStorage.clear();
+  delete document.documentElement.dataset.theme;
+});
 
 afterEach(cleanup);
 
 describe('App', () => {
-  it('renders without crashing', () => {
-    render(<App />);
-    expect(document.getElementById('app')).toBeDefined();
-  });
-
-  it('shows the app name in the nav bar', () => {
-    const { getByText } = render(<App />);
+  it('shows the app name and theme button in the nav bar', () => {
+    const { getByText, getByRole } = render(<App />);
     expect(getByText('NotesApp')).toBeDefined();
+    expect(getByRole('button', { name: /switch to .* theme/i })).toBeDefined();
   });
 
-  it('shows sign-in and sign-up buttons when signed out', () => {
-    const { getByText } = render(<App />);
-    expect(getByText('Sign in')).toBeDefined();
-    expect(getByText('Sign up')).toBeDefined();
+  it('shows the centred sign-in card and no notes when signed out', () => {
+    const { getByText, queryByText, container } = render(<App />);
+    expect(getByText('Clerk SignIn')).toBeDefined();
+    expect(container.querySelector('.gate-overlay')).not.toBeNull();
+    expect(container.querySelector('#canvas')).toBeNull();
+    expect(queryByText('Clerk UserButton')).toBeNull();
+  });
+
+  it('shows the account button and no sign-in card when signed in', async () => {
+    signedIn = true;
+    const { findByText, queryByText } = render(<App />);
+    expect(await findByText('Clerk UserButton')).toBeDefined();
+    expect(queryByText('Clerk SignIn')).toBeNull();
+  });
+});
+
+describe('theme', () => {
+  const renderToggle = () =>
+    render(
+      <ThemeProvider>
+        <ThemeToggle />
+      </ThemeProvider>,
+    );
+
+  it('follows the system theme by default', () => {
+    mockSystemTheme('dark');
+    renderToggle();
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(localStorage.getItem(THEME_KEY)).toBeNull();
+  });
+
+  it('toggles, remembers the choice, and returns to system when it matches', () => {
+    mockSystemTheme('light');
+    const { getByRole } = renderToggle();
+    expect(document.documentElement.dataset.theme).toBe('light');
+
+    fireEvent.click(getByRole('button', { name: 'Switch to dark theme' }));
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(localStorage.getItem(THEME_KEY)).toBe('dark');
+
+    fireEvent.click(getByRole('button', { name: 'Switch to light theme' }));
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(localStorage.getItem(THEME_KEY)).toBeNull(); // back to following the system
   });
 });

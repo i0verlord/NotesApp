@@ -6,7 +6,9 @@
   --stone-500: #78716c;
   --stone-700: #44403c;
   --stone-900: #1c1917;
+  --stone-950: #0c0a09;
 
+  /* Light: 900 button, 700 pressed, 500 icons, 300 border, 100 bg, 50 cards */
   --color-button: var(--stone-900);
   --color-button-pressed: var(--stone-700);
   --color-icon: var(--stone-500);
@@ -14,6 +16,7 @@
   --color-bg: var(--stone-100);
   --color-card: var(--stone-50);
   --color-text: var(--stone-900);
+  --color-on-button: var(--stone-50);
 
   --navbar-height: 56px;
 
@@ -28,6 +31,21 @@
   -moz-osx-font-smoothing: grayscale;
   -webkit-text-size-adjust: 100%;
   --spinner-animation-speed: 2s;
+}
+
+/* Dark mirrors the scale around 500: 100 button, 300 pressed, 500 icons,
+   700 border, 900 bg, 950 cards. data-theme is set in index.html before paint
+   (system theme by default) and kept in sync by ThemeProvider. */
+:root[data-theme="dark"] {
+  --color-button: var(--stone-100);
+  --color-button-pressed: var(--stone-300);
+  --color-icon: var(--stone-500);
+  --color-border: var(--stone-700);
+  --color-bg: var(--stone-900);
+  --color-card: var(--stone-950);
+  --color-text: var(--stone-50);
+  --color-on-button: var(--stone-900);
+  color-scheme: dark;
 }
 
 body {
@@ -65,30 +83,73 @@ body {
   letter-spacing: -0.01em;
 }
 
-#auth-controls {
+#nav-actions {
   display: flex;
   align-items: center;
-  gap: 0.5em;
+  gap: 0.75em;
 }
 
 /* ---------- Buttons ---------- */
 
-.btn,
-.auth-button {
+.btn {
   font: inherit;
   font-size: 14px;
   padding: 0.4em 0.9em;
   border-radius: 6px;
   border: 1px solid var(--color-button);
   background-color: var(--color-button);
-  color: var(--color-card);
+  color: var(--color-on-button);
+  cursor: pointer;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background-color: var(--color-button);
+  color: var(--color-icon);
   cursor: pointer;
 }
 
 .btn:active,
-.auth-button:active {
+.icon-btn:active {
   background-color: var(--color-button-pressed);
   border-color: var(--color-button-pressed);
+}
+
+.icon-btn:focus-visible,
+.btn:focus-visible {
+  outline: 2px solid var(--color-icon);
+  outline-offset: 2px;
+}
+
+/* ---------- Signed-out gate ---------- */
+
+.gate-backdrop {
+  position: relative;
+  min-height: calc(100vh - var(--navbar-height));
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.gate-overlay {
+  position: fixed;
+  inset: var(--navbar-height) 0 0 0; /* nav stays sharp and usable */
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background-color: color-mix(in srgb, var(--color-bg) 40%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  overflow-y: auto;
 }
 
 /* ---------- Notes canvas ---------- */

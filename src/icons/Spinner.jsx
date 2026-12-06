@@ -8,7 +8,8 @@ const Spinner = ({ color = "currentColor", size = "20" }) => {
       viewBox="0 0 24 24"
       width={size}
       height={size}
-      stroke={color}
+      stroke="currentColor"
+      style={{ color }} // style (not the stroke attribute) so var(--…) note colours work
       fill="none"
       strokeWidth="1.5"
     >

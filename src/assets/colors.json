@@ -1,11 +1,5 @@
 [
   {
-      "id": "color-stone",
-      "colorHeader": "var(--color-bg)",
-      "colorBody": "var(--color-card)",
-      "colorText": "var(--color-text)"
-  },
-  {
       "id": "color-yellow",
       "colorHeader": "#FFEFBE",
       "colorBody": "#FFF5DF",

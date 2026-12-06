@@ -164,7 +164,8 @@ body {
   border-radius: 5px;
   cursor: pointer;
   position: absolute;
-  border: 1px solid var(--color-border);
+  /* note cards keep their own colours in both themes */
+  border: 1px solid var(--stone-300);
   box-shadow: 0 1px 1px hsl(0deg 0% 0% / 0.05),
     0 2px 2px hsl(0deg 0% 0% / 0.05), 0 4px 4px hsl(0deg 0% 0% / 0.05),
     0 8px 8px hsl(0deg 0% 0% / 0.05);
@@ -192,13 +193,12 @@ textarea:focus {
 }
 
 .card-header {
-  background-color: var(--color-bg);
   border-radius: 5px 5px 0 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 5px;
-  color: var(--color-icon);
+  color: var(--stone-500); /* fixed: not theme-dependent */
 }
 
 @keyframes spin {

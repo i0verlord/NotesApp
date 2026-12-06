@@ -7,12 +7,12 @@ const NotesPage = () => {
   const { notes } = useContext(NotesContext);
 
   return (
-    <div>
+    <main id="canvas">
       {notes.map((note) => (
         <NoteCard key={note.$id} note={note} />
       ))}
       <Controls />
-    </div>
+    </main>
   );
 };
 

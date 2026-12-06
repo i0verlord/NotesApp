@@ -1,6 +1,6 @@
 
 
-const Spinner = ({ color = "#fff", size = "20" }) => {
+const Spinner = ({ color = "currentColor", size = "20" }) => {
   return (
     <svg
       className="spinner"

@@ -16,7 +16,9 @@ const AddButton = () => {
     const cardWidth = 400;
     const cardHeight = 200;
     const x = Math.max(10, Math.round(window.innerWidth / 2 - cardWidth / 2));
-    const y = Math.max(10, Math.round(window.scrollY + window.innerHeight - cardHeight - 40));
+    // note positions are relative to #canvas, which starts below the nav bar
+    const canvasTop = document.getElementById("canvas")?.offsetTop ?? 0;
+    const y = Math.max(10, Math.round(window.scrollY + window.innerHeight - canvasTop - cardHeight - 40));
 
     const payload = {
       position: JSON.stringify({ x, y }),

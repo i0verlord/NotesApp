@@ -1,8 +1,10 @@
 import { Client, Databases } from "appwrite";
 
-const client = new Client()
-  .setEndpoint(import.meta.env.VITE_ENDPOINT)
-  .setProject(import.meta.env.VITE_PROJECT_ID);
+// Without Appwrite env vars (local dev), skip config so requests fail and the
+// app falls back to localStorage instead of crashing on import.
+const client = new Client();
+if (import.meta.env.VITE_ENDPOINT) client.setEndpoint(import.meta.env.VITE_ENDPOINT);
+if (import.meta.env.VITE_PROJECT_ID) client.setProject(import.meta.env.VITE_PROJECT_ID);
 
 const databases = new Databases(client);
 

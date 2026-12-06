@@ -15,8 +15,10 @@ const NoteProvider = ({ children }) => {
     init();
   }, []);
 
-  // persist notes to localStorage whenever they change
+  // persist notes to localStorage whenever they change; skip until init() has
+  // run, or the initial [] would overwrite the cached notes before they load
   useEffect(() => {
+    if (loading) return;
     try {
       if (notes && Array.isArray(notes)) {
         localStorage.setItem(LOCAL_KEY, JSON.stringify(notes));
@@ -24,7 +26,7 @@ const NoteProvider = ({ children }) => {
     } catch (err) {
       console.error("Failed to write notes to localStorage:", err);
     }
-  }, [notes]);
+  }, [notes, loading]);
 
   const init = async () => {
     try {
@@ -54,14 +56,7 @@ const NoteProvider = ({ children }) => {
   return (
     <NotesContext.Provider value={contextData}>
       {loading ? (
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            height: "100vh",
-          }}
-        >
+        <div className="loading">
           <Spinner size="100" />
         </div>
       ) : (

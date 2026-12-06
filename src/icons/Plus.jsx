@@ -1,6 +1,6 @@
 
 
-const Plus = ({ size = "24", color = "#FFFFFF" }) => {
+const Plus = ({ size = "24", color = "currentColor" }) => {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"

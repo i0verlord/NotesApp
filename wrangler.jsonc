@@ -32,6 +32,7 @@
   // Production values. Locally, .dev.vars overrides these and adds
   // CLERK_SECRET_KEY (in production: `wrangler secret put CLERK_SECRET_KEY`).
   "vars": {
+    "CLERK_PUBLISHABLE_KEY": "pk_live_Y2xlcmsubm90ZXNhcHAuYW1hbmphaW4uZGV2JA",
     "CLERK_AUTHORIZED_PARTIES": "https://notesapp.amanjain.dev"
   },
 

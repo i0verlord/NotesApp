@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { describe, it, expect, beforeEach } from "vitest";
-import { handleApi } from "./api.js";
+import { handleApi, MAX_NOTES } from "./api.js";
 
 // Vite 5 doesn't know node:sqlite yet, so load it outside the module graph.
 const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite");
@@ -101,6 +101,21 @@ describe("/api/notes", () => {
     expect((await call("POST", "", { body: { body: '"no colours"' } })).status).toBe(400);
     expect((await call("POST", "", { body: { ...newNote, body: 42 } })).status).toBe(400);
     expect((await call("POST", "", { body: { ...newNote, body: "x".repeat(20_001) } })).status).toBe(400);
+  });
+
+  it(`caps each user at ${MAX_NOTES} notes`, async () => {
+    for (let i = 0; i < MAX_NOTES; i++) {
+      expect((await call("POST", "", { body: newNote })).status).toBe(201);
+    }
+    const over = await call("POST", "", { body: newNote });
+    expect(over.status).toBe(403);
+    expect(await over.json()).toEqual({ error: "note_limit", limit: MAX_NOTES });
+
+    // the cap is per user, and deleting frees a slot
+    expect((await call("POST", "", { user: "user_b", body: newNote })).status).toBe(201);
+    const [first] = await (await call("GET", "")).json();
+    await call("DELETE", `/${first.$id}`);
+    expect((await call("POST", "", { body: newNote })).status).toBe(201);
   });
 
   it("returns 404, not 500, for a malformed note id", async () => {

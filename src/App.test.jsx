@@ -4,6 +4,9 @@ import App from './App';
 import ThemeProvider from './context/ThemeProvider';
 import ThemeToggle from './components/ThemeToggle';
 import { THEME_KEY } from './theme';
+import AddButton from './components/AddButton';
+import { NotesContext } from './context/NotesContext';
+import { FREE_NOTE_LIMIT, NoteLimitError } from './api/notes';
 
 let signedIn = false;
 
@@ -60,6 +63,42 @@ describe('App', () => {
     const { findByText, queryByText } = render(<App />);
     expect(await findByText('Clerk UserButton')).toBeDefined();
     expect(queryByText('Clerk SignIn')).toBeNull();
+  });
+});
+
+describe('note limit', () => {
+  const renderAdd = (count, api = { create: vi.fn() }) => {
+    const ctx = {
+      api,
+      notify: vi.fn(),
+      notes: Array.from({ length: count }, (_, i) => ({ $id: `n${i}` })),
+      setNotes: vi.fn(),
+    };
+    return { api, ...render(
+      <NotesContext.Provider value={ctx}>
+        <AddButton />
+      </NotesContext.Provider>,
+    ) };
+  };
+
+  it('shows the upgrade prompt instead of adding an 11th note', () => {
+    const { api, getByRole, getByText, queryByRole } = renderAdd(FREE_NOTE_LIMIT);
+    fireEvent.click(getByRole('button', { name: 'Add note' }));
+
+    expect(api.create).not.toHaveBeenCalled();
+    expect(getByRole('dialog')).toBeDefined();
+    expect(getByRole('button', { name: 'Upgrade to Pro' }).disabled).toBe(true);
+    expect(getByText('coming soon...')).toBeDefined();
+
+    fireEvent.click(getByRole('button', { name: 'Maybe later' }));
+    expect(queryByRole('dialog')).toBeNull();
+  });
+
+  it('shows the prompt when the server reports the limit', async () => {
+    const api = { create: vi.fn(() => Promise.reject(new NoteLimitError(10))) };
+    const { getByRole, findByRole } = renderAdd(3, api);
+    fireEvent.click(getByRole('button', { name: 'Add note' }));
+    expect(await findByRole('dialog')).toBeDefined();
   });
 });
 

@@ -1,13 +1,21 @@
+import { useCallback, useContext, useState } from "react";
 import Plus from "../icons/Plus";
 import colors from "../assets/colors.json";
-import { useContext } from "react";
 import { NotesContext } from "../context/NotesContext";
-import { RateLimitError } from "../api/notes";
+import { FREE_NOTE_LIMIT, NoteLimitError, RateLimitError } from "../api/notes";
+import UpgradeModal from "./UpgradeModal";
 
 const AddButton = () => {
-  const { api, notify, setNotes } = useContext(NotesContext);
+  const { api, notify, notes, setNotes } = useContext(NotesContext);
+  const [limitReached, setLimitReached] = useState(null); // the limit, while the prompt is open
+  const closeUpgrade = useCallback(() => setLimitReached(null), []);
 
   const addNote = async () => {
+    if ((notes?.length ?? 0) >= FREE_NOTE_LIMIT) {
+      setLimitReached(FREE_NOTE_LIMIT);
+      return;
+    }
+
     // bottom-middle of the visible canvas
     const cardWidth = 400;
     const cardHeight = 200;
@@ -26,6 +34,10 @@ const AddButton = () => {
       const note = await api.create(payload);
       setNotes((prev) => [note, ...(prev || [])]);
     } catch (err) {
+      if (err instanceof NoteLimitError) {
+        setLimitReached(err.limit);
+        return;
+      }
       if (err instanceof RateLimitError) {
         notify(`Slow down. Try again in ${err.retryAfter}s.`);
         return;
@@ -37,9 +49,12 @@ const AddButton = () => {
   };
 
   return (
-    <div id="add-btn" onClick={addNote} role="button" aria-label="Add note">
-      <Plus />
-    </div>
+    <>
+      <div id="add-btn" onClick={addNote} role="button" aria-label="Add note">
+        <Plus />
+      </div>
+      {limitReached && <UpgradeModal limit={limitReached} onClose={closeUpgrade} />}
+    </>
   );
 };
 

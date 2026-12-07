@@ -4,6 +4,7 @@
 const FIELDS = ["body", "colors", "position"];
 const MAX_FIELD_LENGTH = 20_000;
 const RETRY_AFTER_SECONDS = 60; // both limiters use a 60 s window
+export const MAX_NOTES = 10; // free plan; keep in sync with FREE_NOTE_LIMIT in src/api/notes.js
 
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), {
@@ -85,13 +86,20 @@ export async function handleApi(request, env, { authenticate }) {
     const fields = pickFields(await readJson(request));
     if (!fields || !fields.colors || !fields.position) return error(400, "invalid_note");
 
+    // Count and insert in one statement, so parallel creates can't pass the cap.
     const now = Date.now();
     const row = await env.DB.prepare(
       `INSERT INTO notes (id, user_id, body, colors, position, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+       SELECT ?, ?, ?, ?, ?, ?, ?
+       WHERE (SELECT COUNT(*) FROM notes WHERE user_id = ?) < ?
+       RETURNING *`,
     )
-      .bind(crypto.randomUUID(), userId, fields.body ?? '""', fields.colors, fields.position, now, now)
+      .bind(
+        crypto.randomUUID(), userId, fields.body ?? '""', fields.colors, fields.position, now, now,
+        userId, MAX_NOTES,
+      )
       .first();
+    if (!row) return json({ error: "note_limit", limit: MAX_NOTES }, 403);
     return json(toNote(row), 201);
   }
 

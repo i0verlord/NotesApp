@@ -228,6 +228,86 @@ textarea:focus {
   gap: 5px;
 }
 
+/* ---------- Upgrade prompt ---------- */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10003; /* above nav (10001) and toast (10002) */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background-color: color-mix(in srgb, var(--stone-950) 45%, transparent);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.modal {
+  width: 100%;
+  max-width: 400px;
+  box-sizing: border-box;
+  padding: 1.5rem;
+  border-radius: 12px;
+  background-color: var(--color-card);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  box-shadow: 0 12px 32px hsl(0deg 0% 0% / 0.2);
+}
+
+.modal h2 {
+  margin: 0 0 0.5rem;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.modal p {
+  margin: 0 0 1.25rem;
+  font-size: 14px;
+  color: var(--color-icon);
+}
+
+.modal-actions {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.modal-pro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.modal-pro small {
+  font-size: 12px;
+  color: var(--color-icon);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn:disabled:active {
+  background-color: var(--color-button);
+  border-color: var(--color-button);
+}
+
+.btn-secondary {
+  background-color: transparent;
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+.btn-secondary:active {
+  background-color: var(--color-border);
+  border-color: var(--color-border);
+}
+
 /* ---------- Bottom dock ---------- */
 
 .toast {

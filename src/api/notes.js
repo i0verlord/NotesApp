@@ -9,6 +9,18 @@ export class RateLimitError extends Error {
   }
 }
 
+// Free plan cap. The Worker enforces it (MAX_NOTES in worker/api.js); the UI
+// checks it first so the upgrade prompt shows without a round trip.
+export const FREE_NOTE_LIMIT = 10;
+
+export class NoteLimitError extends Error {
+  constructor(limit) {
+    super(`Note limit of ${limit} reached`);
+    this.name = "NoteLimitError";
+    this.limit = limit;
+  }
+}
+
 export class ApiError extends Error {
   constructor(status, code) {
     super(`API ${status}: ${code}`);
@@ -35,6 +47,7 @@ export const createNotesApi = (getToken) => {
     }
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
+      if (data.error === "note_limit") throw new NoteLimitError(data.limit ?? FREE_NOTE_LIMIT);
       throw new ApiError(res.status, data.error || "request_failed");
     }
     return res.status === 204 ? null : res.json();

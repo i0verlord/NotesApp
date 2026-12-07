@@ -1,18 +1,14 @@
 import Plus from "../icons/Plus";
 import colors from "../assets/colors.json";
-import { useRef } from "react";
-import { db } from "../appwrite/databases";
 import { useContext } from "react";
 import { NotesContext } from "../context/NotesContext";
+import { RateLimitError } from "../api/notes";
 
 const AddButton = () => {
-  const { setNotes } = useContext(NotesContext);
-  const startingPos = useRef(10);
+  const { api, notify, setNotes } = useContext(NotesContext);
 
   const addNote = async () => {
-    console.log("AddButton.addNote: start");
-
-    // compute bottom-middle position for new note
+    // bottom-middle of the visible canvas
     const cardWidth = 400;
     const cardHeight = 200;
     const x = Math.max(10, Math.round(window.innerWidth / 2 - cardWidth / 2));
@@ -23,31 +19,25 @@ const AddButton = () => {
     const payload = {
       position: JSON.stringify({ x, y }),
       colors: JSON.stringify(colors[0]),
-      body: JSON.stringify("")
+      body: JSON.stringify(""),
     };
 
-    startingPos.current += 10;
-
     try {
-      const response = await db.notes.create(payload);
-      console.log("AddButton.addNote: created", response);
-      setNotes((prevState) => [response, ...(prevState || [])]);
+      const note = await api.create(payload);
+      setNotes((prev) => [note, ...(prev || [])]);
     } catch (err) {
+      if (err instanceof RateLimitError) {
+        notify(`Slow down. Try again in ${err.retryAfter}s.`);
+        return;
+      }
       console.error("AddButton.addNote.error", err);
-      // fallback: create a local note so UI remains functional when backend is unavailable
-      const fallback = {
-        $id: `local-${Date.now()}`,
-        position: JSON.stringify({ x, y }),
-        colors: JSON.stringify(colors[0]),
-        body: JSON.stringify("")
-      };
-      console.log("AddButton.addNote: using fallback note", fallback);
-      setNotes((prevState) => [fallback, ...(prevState || [])]);
+      // offline: keep the UI usable with a local-only note
+      setNotes((prev) => [{ $id: `local-${Date.now()}`, ...payload }, ...(prev || [])]);
     }
   };
 
   return (
-    <div id="add-btn" onClick={addNote}>
+    <div id="add-btn" onClick={addNote} role="button" aria-label="Add note">
       <Plus />
     </div>
   );

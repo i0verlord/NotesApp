@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { db } from "../appwrite/databases";
 import { setNewOffset, autoGrow, setZIndex, bodyParser } from "../utils";
 import DeleteButton from "./DeleteButton";
 import Spinner from "../icons/Spinner";
 import { useContext } from "react";
 import { NotesContext } from "../context/NotesContext";
+import { RateLimitError } from "../api/notes";
 
 const NoteCard = ({ note }) => {
   const [saving, setSaving] = useState(false);
   const keyUpTimer = useRef(null);
 
-  const { setSelectedNote, setNotes } = useContext(NotesContext);
+  const { api, notify, setSelectedNote, setNotes } = useContext(NotesContext);
 
   const body = bodyParser(note.body);
   const [position, setPosition] = useState(JSON.parse(note.position));
@@ -76,7 +76,7 @@ const NoteCard = ({ note }) => {
     const payload = { [key]: JSON.stringify(value) };
 
     try {
-      await db.notes.update(note.$id, payload);
+      await api.update(note.$id, payload);
 
       // update local state so changes persist (and trigger localStorage save in context)
       setNotes((prev) =>
@@ -85,7 +85,8 @@ const NoteCard = ({ note }) => {
         )
       );
     } catch (error) {
-      console.error(error);
+      if (error instanceof RateLimitError) notify(`Slow down. Try again in ${error.retryAfter}s.`);
+      else console.error(error);
       // fallback: update local state so edits aren't lost
       setNotes((prev) =>
         (prev || []).map((n) =>

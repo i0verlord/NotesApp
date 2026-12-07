@@ -1,57 +1,69 @@
-import { createContext, useEffect, useState } from "react";
+import { createContext, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useAuth } from "@clerk/react";
 import Spinner from "../icons/Spinner";
-import { db } from "../appwrite/databases";
+import Toast from "../components/Toast";
+import { createNotesApi } from "../api/notes";
 
 export const NotesContext = createContext();
 
-const LOCAL_KEY = "notes-talking-local-notes";
+// Offline cache of the last notes seen, one per user so accounts sharing a
+// browser never see each other's notes.
+const cacheKey = (userId) => `notes-talking-local-notes:${userId}`;
 
 const NoteProvider = ({ children }) => {
+  const { getToken, userId } = useAuth();
+  const api = useMemo(() => createNotesApi(() => getToken()), [getToken]);
+
   const [notes, setNotes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedNote, setSelectedNote] = useState(null);
+  const [toast, setToast] = useState(null);
+  const toastTimer = useRef(null);
 
-  useEffect(() => {
-    init();
+  const notify = useCallback((message) => {
+    clearTimeout(toastTimer.current);
+    setToast(message);
+    toastTimer.current = setTimeout(() => setToast(null), 4000);
   }, []);
 
-  // persist notes to localStorage whenever they change; skip until init() has
-  // run, or the initial [] would overwrite the cached notes before they load
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const init = async () => {
+      try {
+        const list = await api.list();
+        if (!cancelled) setNotes(list);
+      } catch (err) {
+        console.error("Failed to load notes:", err);
+        try {
+          const cached = localStorage.getItem(cacheKey(userId));
+          if (!cancelled) setNotes(cached ? JSON.parse(cached) : []);
+        } catch {
+          if (!cancelled) setNotes([]);
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    init();
+    return () => {
+      cancelled = true;
+    };
+  }, [api, userId]);
+
+  // Mirror notes to the cache; skip until loaded, or the initial [] would
+  // overwrite the cache before it's read.
   useEffect(() => {
     if (loading) return;
     try {
-      if (notes && Array.isArray(notes)) {
-        localStorage.setItem(LOCAL_KEY, JSON.stringify(notes));
-      }
+      localStorage.setItem(cacheKey(userId), JSON.stringify(notes));
     } catch (err) {
       console.error("Failed to write notes to localStorage:", err);
     }
-  }, [notes, loading]);
+  }, [notes, loading, userId]);
 
-  const init = async () => {
-    try {
-      const response = await db.notes.list();
-      setNotes(response.documents);
-    } catch (err) {
-      console.error("Failed to load notes:", err);
-      // fallback: try loading from localStorage
-      try {
-        const cached = localStorage.getItem(LOCAL_KEY);
-        if (cached) {
-          setNotes(JSON.parse(cached));
-        } else {
-          setNotes([]);
-        }
-      } catch (le) {
-        console.error("Failed to parse local notes:", le);
-        setNotes([]);
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const contextData = { notes, setNotes, selectedNote, setSelectedNote };
+  const contextData = { api, notify, notes, setNotes, selectedNote, setSelectedNote };
 
   return (
     <NotesContext.Provider value={contextData}>
@@ -62,6 +74,7 @@ const NoteProvider = ({ children }) => {
       ) : (
         children
       )}
+      <Toast message={toast} />
     </NotesContext.Provider>
   );
 };

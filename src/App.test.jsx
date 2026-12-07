@@ -7,16 +7,21 @@ import { THEME_KEY } from './theme';
 
 let signedIn = false;
 
-vi.mock('@clerk/react', () => ({
-  Show: ({ when, children }) =>
-    (when === 'signed-in') === signedIn ? children : null,
-  SignIn: () => <div>Clerk SignIn</div>,
-  UserButton: () => <div>Clerk UserButton</div>,
-}));
+vi.mock('@clerk/react', () => {
+  const auth = { getToken: async () => 'test-token', userId: 'user_test' };
+  return {
+    Show: ({ when, children }) =>
+      (when === 'signed-in') === signedIn ? children : null,
+    SignIn: () => <div>Clerk SignIn</div>,
+    UserButton: () => <div>Clerk UserButton</div>,
+    useAuth: () => auth,
+  };
+});
 
 // Keep the signed-in test off the network.
-vi.mock('./appwrite/databases', () => ({
-  db: { notes: { list: () => Promise.reject(new Error('offline')) } },
+vi.mock('./api/notes', async (importOriginal) => ({
+  ...(await importOriginal()),
+  createNotesApi: () => ({ list: () => Promise.reject(new Error('offline')) }),
 }));
 
 const mockSystemTheme = (theme) => {

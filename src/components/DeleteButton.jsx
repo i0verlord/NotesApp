@@ -1,24 +1,27 @@
 import Trash from "../icons/Trash";
-import { db } from "../appwrite/databases";
 import { useContext } from "react";
 import { NotesContext } from "../context/NotesContext";
+import { RateLimitError } from "../api/notes";
 
 const DeleteButton = ({ noteId }) => {
-  const { setNotes } = useContext(NotesContext);
+  const { api, notify, setNotes } = useContext(NotesContext);
 
   const handleDelete = async () => {
-    console.log("DeleteButton.handleDelete", { noteId });
     try {
-      await db.notes.delete(noteId);
-      console.log("DeleteButton.handleDelete.success", noteId);
+      await api.delete(noteId);
     } catch (err) {
+      if (err instanceof RateLimitError) {
+        notify(`Slow down. Try again in ${err.retryAfter}s.`);
+        return; // keep the note: it wasn't deleted
+      }
+      // 404 (already gone) or offline: still remove it from the UI
       console.error("DeleteButton.handleDelete.error", err);
-      // still remove from UI so user sees immediate response
     }
-    setNotes((prevState) => (prevState || []).filter((note) => note.$id !== noteId));
+    setNotes((prev) => (prev || []).filter((note) => note.$id !== noteId));
   };
+
   return (
-    <div onClick={handleDelete}>
+    <div onClick={handleDelete} role="button" aria-label="Delete note">
       <Trash />
     </div>
   );

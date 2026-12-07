@@ -29,3 +29,6 @@ dist-ssr
 .env.test
 .env.production
 .coverage
+# Cloudflare / Wrangler
+.dev.vars*
+.wrangler/

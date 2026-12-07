@@ -1,18 +1,22 @@
 {
-  "name": "vite-project",
+  "name": "notesapp",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "concurrently -k -n web,api -c blue,magenta \"vite\" \"wrangler dev --port 8787\"",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "predev": "node -e \"require(\\\"fs\\\").mkdirSync(\\\"dist\\\",{recursive:true})\" && npm run db:migrate:local",
+    "db:migrate:local": "wrangler d1 migrations apply notesapp --local",
+    "db:migrate:remote": "wrangler d1 migrations apply notesapp --remote",
+    "deploy": "vite build && wrangler deploy"
   },
   "dependencies": {
+    "@clerk/backend": "^3.36.2",
     "@clerk/react": "^6.20.1",
-    "appwrite": "^15.0.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
@@ -24,6 +28,7 @@
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",
+    "concurrently": "^10.1.0",
     "eslint": "^9.8.0",
     "eslint-plugin-react": "^7.35.0",
     "eslint-plugin-react-hooks": "^5.1.0-rc.0",
@@ -31,6 +36,7 @@
     "globals": "^15.9.0",
     "jsdom": "^30.1.1",
     "vite": "^5.4.0",
-    "vitest": "^2.1.9"
+    "vitest": "^2.1.9",
+    "wrangler": "^4.171.0"
   }
 }

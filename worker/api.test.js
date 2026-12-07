@@ -103,6 +103,10 @@ describe("/api/notes", () => {
     expect((await call("POST", "", { body: { ...newNote, body: "x".repeat(20_001) } })).status).toBe(400);
   });
 
+  it("returns 404, not 500, for a malformed note id", async () => {
+    expect((await call("DELETE", "/%E0%A4%A")).status).toBe(404);
+  });
+
   it("returns 429 with Retry-After when the per-user limit is hit", async () => {
     env.API_LIMITER = limiter(2);
     expect((await call("GET", "")).status).toBe(200);

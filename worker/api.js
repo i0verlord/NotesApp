@@ -59,7 +59,14 @@ export async function handleApi(request, env, { authenticate }) {
   const { success } = await env.API_LIMITER.limit({ key: userId });
   if (!success) return rateLimited();
 
-  const id = match[1] ? decodeURIComponent(match[1]) : null;
+  let id = null;
+  if (match[1]) {
+    try {
+      id = decodeURIComponent(match[1]);
+    } catch {
+      return error(404, "not_found"); // malformed %-escape: no note has that id
+    }
+  }
   const method = request.method;
 
   if (!id && method === "GET") {

@@ -3,6 +3,10 @@ import { handleApi } from "./api.js";
 
 // Returns the Clerk userId for a valid session token, otherwise null.
 async function authenticateWithClerk(request, env) {
+  // Header tokens only. Clerk would also accept its __session cookie, which a
+  // browser attaches on its own, so cookie auth would open the API to CSRF.
+  if (!/^Bearer\s+\S+/i.test(request.headers.get("authorization") || "")) return null;
+
   const clerk = createClerkClient({
     secretKey: env.CLERK_SECRET_KEY,
     publishableKey: env.CLERK_PUBLISHABLE_KEY,

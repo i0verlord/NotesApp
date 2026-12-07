@@ -52,8 +52,10 @@ Steps marked **(you)** need your accounts.
 1. **(you) Clerk production instance.** In the Clerk Dashboard, switch NotesApp to **Production** and give it the domain `notesapp.amanjain.dev`. Clerk then lists DNS records (a CNAME for `clerk.notesapp.amanjain.dev` and a few for email). Add each one in Cloudflare → `amanjain.dev` → DNS as **DNS only** (grey cloud): Clerk can't issue its certificates through Cloudflare's proxy. If Google or other social sign-in is turned on, production also needs your own OAuth client credentials for each provider.
 2. **Keys.** Put `pk_live_...` in `.env.production.local` as `VITE_CLERK_PUBLISHABLE_KEY` and in `wrangler.jsonc` → `vars` as `CLERK_PUBLISHABLE_KEY`.
 3. **Secret.** `npx wrangler secret put CLERK_SECRET_KEY`, paste `sk_live_...`. On a brand-new Worker this command offers to create it first; say yes.
-4. **Deploy.** `npm run deploy`. Because `wrangler.jsonc` has no `database_id`, the first deploy creates the D1 database and binds it. It also creates the DNS record and certificate for `notesapp.amanjain.dev`.
-5. **Schema.** `npm run db:migrate:remote` straight away. The API returns 500 until the `notes` table exists. If Wrangler says the database has no ID, copy it from `npx wrangler d1 list` into the `d1_databases` entry in `wrangler.jsonc` and rerun.
+4. **Deploy.** `npm run deploy`. With no `database_id` in `wrangler.jsonc`, the first deploy creates the D1 database and binds it. It also creates the DNS record and certificate for `notesapp.amanjain.dev`.
+5. **Schema.** `npm run db:migrate:remote` straight away. The API returns 500 until the `notes` table exists. Then copy the database ID from the output into the `d1_databases` entry in `wrangler.jsonc`.
+
+Done on 2026-12-07: database `343c0b86-fcb1-492e-972c-e07aeb26fe86`, ID pinned in `wrangler.jsonc`. Also turn on **Always Use HTTPS** (Cloudflare → `amanjain.dev` → SSL/TLS → Edge Certificates); without it `http://` serves the page instead of redirecting.
 6. **Verify.**
    - `curl -i https://notesapp.amanjain.dev/api/notes` returns 401.
    - `/` returns the app; `/does-not-exist` returns `index.html` with 200.

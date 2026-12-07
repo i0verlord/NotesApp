@@ -67,11 +67,14 @@ Cleanup: `CLERK_SECRET_KEY` is also in `.env.local`, where nothing reads it (Vit
 - Vite favicon replaced with a NotesApp sticky-note icon; unused `react.svg` removed.
 - Second-user isolation is covered by the Worker tests; a browser check with a second user is in the deploy checklist.
 
-## Status (2026-12-07)
+## Status (2026-12-07): live
 
-- Cloudflare: Wrangler on this machine is already logged in, so no `wrangler login` is needed.
-- Clerk: NotesApp has only a **development** instance. The production instance (and its DNS records) is the one thing blocking a deploy.
-- Git: `main` is ahead of `origin/main` and not pushed.
+- **Deployed** at https://notesapp.amanjain.dev (Worker version `d45e6b9a`). `main` pushed.
+- Clerk production instance for `notesapp.amanjain.dev`: DNS, SSL and mail all complete.
+- D1 `notesapp` (`343c0b86-fcb1-492e-972c-e07aeb26fe86`) created by the first deploy, migration `0001_notes.sql` applied; the ID is now pinned in `wrangler.jsonc`.
+- Checked live: `/api/notes` without a token returns 401, `/` and unknown paths return the app, the bundle carries the `pk_live_` key.
+- Open: `http://` is served instead of redirected. Turn on Cloudflare → `amanjain.dev` → SSL/TLS → Edge Certificates → **Always Use HTTPS**.
+- Not yet checked: a real sign-in and note round-trip in a browser on the live site.
 
 ## First production deploy (needs you)
 
